@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/logo.webp" alt="Eye of Sauron" width="220">
+</p>
+
 # Eye of Sauron
 
 Detection engineering for abuse of Chrome Device Bound Session Credentials (DBSC).

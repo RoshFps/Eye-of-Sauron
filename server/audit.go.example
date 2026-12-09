@@ -1,0 +1,81 @@
+// Example audit logging for dbsc-proxy, drafted for the Eye of Sauron project
+// (milestone 2). This is not a drop in file. dbsc-proxy is a separate MIT project,
+// so copy the auditEvent helper into its cmd/proxy package and call it from the
+// registration and refresh handlers as shown at the bottom.
+//
+// The goal is one JSON line per DBSC event, carrying enough to detect T1, T3 and
+// T4 on the server and to feed the correlation rule in milestone 5. See
+// dbsc-proxy-audit-logging.md in this folder for the design and the JA4 note.
+
+package main
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"log/slog"
+	"net"
+	"net/http"
+	"strings"
+	"time"
+)
+
+// AuditEventType enumerates the DBSC lifecycle events worth recording.
+type AuditEventType string
+
+const (
+	EventRegistered    AuditEventType = "registered"
+	EventRefreshed     AuditEventType = "refreshed"
+	EventRefreshFailed AuditEventType = "refresh_failed"
+	EventDowngrade     AuditEventType = "downgrade"
+)
+
+// auditEvent emits a single structured audit record. publicKey is the client
+// public key for the bound session, which dbsc-proxy already tracks as the
+// Dbsc-Proxy-Public-Key value. It is hashed so the raw key never sits in the log.
+func auditEvent(r *http.Request, event AuditEventType, sessionID string, publicKey []byte) {
+	slog.Info("dbsc_audit",
+		"event_type", string(event),
+		"session_id", sessionID,
+		"key_thumbprint", keyThumbprint(publicKey),
+		"src_ip", clientIP(r),
+		"user_agent", r.UserAgent(),
+		"ja4", r.Header.Get("X-JA4"), // set by the TLS terminator, empty until then
+		"ts", time.Now().UTC().Format(time.RFC3339),
+	)
+}
+
+// keyThumbprint returns a SHA-256 hex digest of the public key, or an empty string
+// when no key is present (for example on a downgrade).
+func keyThumbprint(publicKey []byte) string {
+	if len(publicKey) == 0 {
+		return ""
+	}
+	sum := sha256.Sum256(publicKey)
+	return hex.EncodeToString(sum[:])
+}
+
+// clientIP prefers the first hop of X-Forwarded-For, which Caddy sets, and falls
+// back to the connection remote address. Only trust X-Forwarded-For because a known
+// terminator sits in front; never trust it on a directly exposed proxy.
+func clientIP(r *http.Request) string {
+	if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
+		if first := strings.TrimSpace(strings.Split(xff, ",")[0]); first != "" {
+			return first
+		}
+	}
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return r.RemoteAddr
+	}
+	return host
+}
+
+// Where to call auditEvent, using the handler paths from dbsc-proxy main.go:
+//
+//   POST /dbsc_proxy/StartSession  success  -> auditEvent(r, EventRegistered, sessionID, pubKey)
+//   POST /dbsc_proxy/Refresh       success  -> auditEvent(r, EventRefreshed, sessionID, pubKey)
+//   POST /dbsc_proxy/Refresh       failure  -> auditEvent(r, EventRefreshFailed, sessionID, pubKey)
+//
+// The downgrade case needs a small change in the main request path: when the proxy
+// accepts the long lived unbound cookie for a session that has already registered
+// DBSC, call auditEvent(r, EventDowngrade, sessionID, nil). That is the T3 signal.
