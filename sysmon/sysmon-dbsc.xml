@@ -1,0 +1,67 @@
+<!--
+  Eye of Sauron: Sysmon configuration for DBSC abuse detection (milestone 1).
+
+  This is a focused, data gathering configuration. It logs only the events the
+  threat model needs so the pipeline stays readable while the detections are
+  developed. Milestone 4 refines the image load and process access rules once a
+  baseline of normal activity on the lab machine exists.
+
+  Events collected:
+     1  ProcessCreate   a browser launched with a remote debugging flag (T5)
+     7  ImageLoad       a process loads a candidate TPM platform crypto DLL (T2)
+    10  ProcessAccess   a non browser process opens a handle into the browser (T5)
+    11  FileCreate      a copy or dump of the DBSC session store is created (T2)
+
+  Reads of the store itself are caught by Windows object access auditing (Security
+  event 4663) set up by scripts\enable-store-auditing.ps1, not by Sysmon.
+
+  Everything not matched below is dropped, which is intentional for this milestone.
+
+  Install:   sysmon64.exe -accepteula -i sysmon-dbsc.xml
+  Update:    sysmon64.exe -c sysmon-dbsc.xml
+-->
+<Sysmon schemaversion="4.90">
+  <HashAlgorithms>SHA256</HashAlgorithms>
+  <EventFiltering>
+
+    <!-- T5. A process started with a remote debugging listener. Any process whose
+         command line asks for remote debugging is logged, whatever its image name,
+         so that a renamed launcher is still caught. -->
+    <ProcessCreate onmatch="include">
+      <CommandLine condition="contains">--remote-debugging-port</CommandLine>
+      <CommandLine condition="contains">--remote-debugging-pipe</CommandLine>
+      <CommandLine condition="contains">--remote-debugging-address</CommandLine>
+    </ProcessCreate>
+
+    <!-- T2. Loads of the candidate Platform Crypto Provider key storage DLLs. The
+         exact DLL that the "Microsoft Platform Crypto Provider" KSP maps to is not
+         yet confirmed; pcpksp.dll is the leading candidate. ncryptprov.dll and
+         tbs.dll (TPM Base Services) are included to study which processes talk to
+         the TPM at all. Confirm the real DLL and narrow this list in milestone 4. -->
+    <ImageLoad onmatch="include">
+      <ImageLoaded condition="end with">\pcpksp.dll</ImageLoaded>
+      <ImageLoaded condition="end with">\ncryptprov.dll</ImageLoaded>
+      <ImageLoaded condition="end with">\tbs.dll</ImageLoaded>
+    </ImageLoad>
+
+    <!-- T5. A handle opened into a browser process. Browser processes opening
+         handles into one another are the main source of noise and are excluded.
+         Exclude rules take precedence over include rules in Sysmon, so the exclude
+         block is evaluated first. -->
+    <ProcessAccess onmatch="exclude">
+      <SourceImage condition="end with">\chrome.exe</SourceImage>
+      <SourceImage condition="end with">\msedge.exe</SourceImage>
+    </ProcessAccess>
+    <ProcessAccess onmatch="include">
+      <TargetImage condition="end with">\chrome.exe</TargetImage>
+      <TargetImage condition="end with">\msedge.exe</TargetImage>
+    </ProcessAccess>
+
+    <!-- T2. Creation of a file whose name points at the DBSC session store, which
+         would catch malware copying the store out of the browser profile. -->
+    <FileCreate onmatch="include">
+      <TargetFilename condition="contains">Device Bound Sessions</TargetFilename>
+    </FileCreate>
+
+  </EventFiltering>
+</Sysmon>
