@@ -30,22 +30,9 @@ The threat model with full reasoning, assumptions, and the exact signals per thr
 
 ## Architecture
 
-```
-  Windows 11 VM (victim)                     Linux VM (defense)
-  +----------------------------+             +---------------------------+
-  | Chrome 145+ with DBSC      |             | Wazuh manager + indexer   |
-  | Sysmon                     |   logs      | decoders + rules          |
-  | Windows object access audit|  --------->  | correlation rule          |
-  | Wazuh agent                |             |                           |
-  +----------------------------+             +---------------------------+
-             |                                          ^
-             | HTTPS                                    | JSON audit log
-             v                                          |
-  +----------------------------+                        |
-  | dbsc-proxy (Go, stateless) |  ----------------------+
-  | in front of a demo app     |   registered / refreshed / downgrade events
-  +----------------------------+
-```
+<p align="center">
+  <img src="assets/architecture.svg" alt="Windows 11 victim VM sends logs to a Linux defense VM running Wazuh. The victim reaches a demo app over HTTPS through dbsc-proxy, which ships a JSON audit log of registered, refreshed and downgrade events to the defense VM." width="760">
+</p>
 
 The endpoint produces host telemetry (Sysmon, object access auditing on the session store file). The server side is a demo application sitting behind `benweissmann/dbsc-proxy`, with JSON audit logging added to the proxy so every DBSC registration and refresh is recorded with its key thumbprint, source address, and client fingerprint. Both feeds land in Wazuh. The headline deliverable is a correlation rule that ties an endpoint signal and a server side refresh anomaly together for the same host.
 

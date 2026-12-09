@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 520" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-end">
+      <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <rect width="820" height="520" fill="#ffffff"/>
+
+  <!-- Windows victim VM -->
+  <rect x="30" y="30" width="350" height="170" rx="12" fill="#f1f5f9" stroke="#475569" stroke-width="1.5"/>
+  <text x="50" y="62" font-size="16" font-weight="700" fill="#0f172a">Windows 11 VM (victim)</text>
+  <text x="54" y="92"  font-size="13" fill="#1e293b">&#8226; Chrome 145+ with DBSC</text>
+  <text x="54" y="116" font-size="13" fill="#1e293b">&#8226; Sysmon</text>
+  <text x="54" y="140" font-size="13" fill="#1e293b">&#8226; Windows object access audit</text>
+  <text x="54" y="164" font-size="13" fill="#1e293b">&#8226; Wazuh agent</text>
+
+  <!-- Linux defense VM -->
+  <rect x="440" y="30" width="350" height="170" rx="12" fill="#f1f5f9" stroke="#475569" stroke-width="1.5"/>
+  <text x="460" y="62" font-size="16" font-weight="700" fill="#0f172a">Linux VM (defense)</text>
+  <text x="464" y="92"  font-size="13" fill="#1e293b">&#8226; Wazuh manager + indexer</text>
+  <text x="464" y="116" font-size="13" fill="#1e293b">&#8226; decoders + rules</text>
+  <text x="464" y="140" font-size="13" fill="#1e293b">&#8226; correlation rule</text>
+
+  <!-- dbsc-proxy -->
+  <rect x="30" y="380" width="350" height="100" rx="12" fill="#f1f5f9" stroke="#475569" stroke-width="1.5"/>
+  <text x="50" y="418" font-size="16" font-weight="700" fill="#0f172a">dbsc-proxy (Go, stateless)</text>
+  <text x="50" y="444" font-size="13" fill="#1e293b">in front of a demo app</text>
+
+  <!-- logs: victim -> defense -->
+  <line x1="380" y1="115" x2="434" y2="115" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="407" y="105" font-size="12" fill="#334155" text-anchor="middle">logs</text>
+
+  <!-- HTTPS: victim -> dbsc-proxy -->
+  <line x1="130" y1="200" x2="130" y2="374" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="104" y="278" width="58" height="20" rx="4" fill="#ffffff"/>
+  <text x="133" y="292" font-size="12" fill="#334155" text-anchor="middle">HTTPS</text>
+
+  <!-- JSON audit log: dbsc-proxy -> defense -->
+  <line x1="380" y1="410" x2="572" y2="202" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="430" y="300" font-size="12" fill="#334155">JSON audit log</text>
+  <text x="430" y="318" font-size="12" fill="#334155">(registered / refreshed / downgrade events)</text>
+</svg>
