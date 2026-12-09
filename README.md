@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/logo.webp" alt="Eye of Sauron" width="220">
+  <img src="assets/logo.webp" alt="Eye of Sauron" width="320">
 </p>
 
 # Eye of Sauron
