@@ -1,0 +1,10 @@
+{
+  "$schema": "./policy.schema.json",
+  "version": 2,
+  "name": "baseline",
+  "profiles": ["core"],
+  "overrides": {
+    "change": {},
+    "release": {}
+  }
+}
