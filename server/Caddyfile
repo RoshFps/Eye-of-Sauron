@@ -1,0 +1,42 @@
+# Eye of Sauron lab: TLS front for dbsc-proxy (milestone 1).
+#
+# DBSC only engages on a trusted HTTPS origin, so Caddy terminates TLS and reverse
+# proxies to the stateless dbsc-proxy, which itself speaks plain HTTP. Caddy and
+# dbsc-proxy both run on the Linux defense VM.
+#
+# "tls internal" makes Caddy mint a certificate from its own local certificate
+# authority. For Chrome on the Windows victim VM to trust lab.local with no
+# warning, install that CA root into the Windows trust store:
+#
+#   1. On the Caddy host, find the root at
+#        ~/.local/share/caddy/pki/authorities/local/root.crt
+#      (or run "caddy trust" to install it into the host's own store first).
+#   2. Copy root.crt to the Windows VM.
+#   3. Import it into "Trusted Root Certification Authorities" for the local
+#      machine (certlm.msc, or: Import-Certificate -FilePath root.crt
+#      -CertStoreLocation Cert:\LocalMachine\Root  from an elevated PowerShell).
+#
+# lab.local is not real DNS, so add a hosts entry on the Windows VM pointing it at
+# the defense VM address, for example in C:\Windows\System32\drivers\etc\hosts:
+#
+#   192.168.100.10   lab.local
+#
+# mkcert is an equivalent route: generate the certificate on the host, point the
+# tls directive at the cert and key files, and import mkcert's root the same way.
+
+lab.local {
+	tls internal
+
+	# dbsc-proxy listens here (its DBSC_PROXY_LISTEN value). It adds the
+	# Secure-Session-Registration header, handles registration at
+	# /dbsc_proxy/StartSession and refresh at /dbsc_proxy/Refresh, and proxies
+	# everything else to the Django demo app behind it.
+	reverse_proxy 127.0.0.1:8000
+
+	# Keep an access log so the HTTPS side can be cross checked against the
+	# proxy's own JSON log while confirming DBSC is working.
+	log {
+		output file /var/log/caddy/lab.local.access.log
+		format json
+	}
+}

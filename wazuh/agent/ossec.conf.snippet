@@ -1,0 +1,48 @@
+<!--
+  Eye of Sauron: Wazuh agent forwarding snippet for the Windows victim VM
+  (milestone 1).
+
+  Merge these blocks into the agent configuration at
+    C:\Program Files (x86)\ossec-agent\ossec.conf
+  then restart the agent:
+    Restart-Service -Name WazuhSvc
+  (older builds use the service name "OssecSvc").
+
+  The <client> block points the agent at the Wazuh manager on the defense VM.
+  The two <localfile> blocks forward the Sysmon operational channel and the
+  Security log. The Security log is filtered to the object access events so the
+  manager is not flooded; widen the query while testing if event 4663 does not
+  appear.
+
+  The manager must also accept the agent. Enrol it with the Wazuh agent auth
+  tool, or register it on the manager with manage_agents and paste the key in
+  with agent-auth, before these logs will arrive.
+-->
+<ossec_config>
+
+  <!-- Replace the address with the defense VM host only IP. -->
+  <client>
+    <server>
+      <address>192.168.100.10</address>
+      <port>1514</port>
+      <protocol>tcp</protocol>
+    </server>
+  </client>
+
+  <!-- Sysmon: every event emitted by sysmon/sysmon-dbsc.xml. -->
+  <localfile>
+    <location>Microsoft-Windows-Sysmon/Operational</location>
+    <log_format>eventchannel</log_format>
+  </localfile>
+
+  <!-- Security log, filtered to the audited object access events and to audit
+       policy changes. 4663 is the store access event this project relies on.
+       4656 is a handle request, 4660 an object delete, 4719 an audit policy
+       change (so tampering with the auditing itself is visible). -->
+  <localfile>
+    <location>Security</location>
+    <log_format>eventchannel</log_format>
+    <query>Event/System[EventID=4663 or EventID=4656 or EventID=4660 or EventID=4719]</query>
+  </localfile>
+
+</ossec_config>
