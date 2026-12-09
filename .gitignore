@@ -1,0 +1,39 @@
+# Secrets and keys
+*.pem
+*.key
+*.crt
+*.pfx
+*.p12
+.env
+.env.*
+!*.env.example
+
+# dbsc-proxy build output
+server/dbsc-proxy/proxy
+server/dbsc-proxy/*.exe
+server/**/__pycache__/
+server/**/*.sqlite3
+server/**/db.sqlite3
+
+# Go
+*.test
+*.out
+
+# Captured lab data that should not be committed raw
+results/raw/
+results/**/*.evtx
+results/**/*.pcap
+results/**/*.sqlite
+results/**/*.db
+
+# Chrome / browser profile dumps (never commit real session stores)
+**/Device Bound Sessions
+**/*profile-dump*/
+
+# OS and editor
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
+*.swp
