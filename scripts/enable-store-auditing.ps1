@@ -94,7 +94,7 @@ function Set-StoreAuditRule {
     # Audit the access rights a process would use to read or tamper with the store.
     $rights = [System.Security.AccessControl.FileSystemRights]'ReadData, WriteData, AppendData, ReadExtendedAttributes, ReadAttributes, Delete'
     $auditRule = New-Object System.Security.AccessControl.FileSystemAuditRule(
-        'Everyone',
+        (New-Object System.Security.Principal.SecurityIdentifier('S-1-1-0')),  # Everyone, on any display language
         $rights,
         [System.Security.AccessControl.InheritanceFlags]::None,
         [System.Security.AccessControl.PropagationFlags]::None,
