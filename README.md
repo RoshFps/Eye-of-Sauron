@@ -36,6 +36,20 @@ The threat model with full reasoning, assumptions, and the exact signals per thr
 
 The endpoint produces host telemetry (Sysmon, object access auditing on the session store file). The server side is a demo application sitting behind `benweissmann/dbsc-proxy`, with JSON audit logging added to the proxy so every DBSC registration and refresh is recorded with its key thumbprint, source address, and client fingerprint. Both feeds land in Wazuh. The headline deliverable is a correlation rule that ties an endpoint signal and a server side refresh anomaly together for the same host.
 
+## Try the log analyzer
+
+`server/analyze_audit.py` reads the audit log described above and lists sessions that match the server side signals for T1, T2 and T3. It needs only Python 3.9 or newer, and the repository includes a small made-up log, so you can run it without the lab:
+
+```bash
+python3 server/analyze_audit.py server/sample-audit.jsonl
+```
+
+![Analyzer output for the sample log: one finding each for T1, T2 and T3](docs/analyzer.svg)
+
+Useful options: `--window MINUTES` sets how close two uses must be to count as overlapping, `--json` prints findings for other tools, and `--fail-on-findings` sets the exit status for scripts. T4 is not checked yet, because the audit record does not carry the login address.
+
+The sample is synthetic and the rules are still hypotheses. They have not been measured against real traffic, so treat a finding as a lead, not a verdict.
+
 ## Repository layout
 
 | Path | Contents |
@@ -44,7 +58,7 @@ The endpoint produces host telemetry (Sysmon, object access auditing on the sess
 | `sysmon/` | Sysmon configuration tuned for the signals above |
 | `wazuh/decoders/`, `wazuh/rules/` | Wazuh decoders and detection rules |
 | `sigma/` | Portable Sigma rules mirroring the Wazuh rules |
-| `server/` | dbsc-proxy audit logging work and demo app notes |
+| `server/` | dbsc-proxy audit logging work, the log analyzer with its tests, and demo app notes |
 | `scripts/` | Windows audit policy and setup helpers |
 | `results/` | Captured artifacts, baselines, and false positive measurements |
 
